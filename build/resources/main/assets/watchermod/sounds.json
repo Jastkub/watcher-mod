@@ -1,0 +1,34 @@
+{
+  "chuckle": {
+    "subtitle": "subtitles.watchermod.chuckle",
+    "sounds": ["watchermod:chuckle"]
+  },
+  "breath": {
+    "subtitle": "subtitles.watchermod.breath",
+    "sounds": ["watchermod:breath"]
+  },
+  "heartbeat": {
+    "subtitle": "subtitles.watchermod.heartbeat",
+    "sounds": ["watchermod:heartbeat"]
+  },
+  "static_noise": {
+    "subtitle": "subtitles.watchermod.static_noise",
+    "sounds": ["watchermod:static_noise"]
+  },
+  "glitch": {
+    "subtitle": "subtitles.watchermod.glitch",
+    "sounds": ["watchermod:glitch"]
+  },
+  "jumpscare_scream": {
+    "subtitle": "subtitles.watchermod.jumpscare_scream",
+    "sounds": ["watchermod:jumpscare_scream"]
+  },
+  "hunt_music": {
+    "subtitle": "subtitles.watchermod.hunt_music",
+    "sounds": ["watchermod:hunt_music"]
+  },
+  "charge_rush": {
+    "subtitle": "subtitles.watchermod.charge_rush",
+    "sounds": ["watchermod:charge_rush"]
+  }
+}

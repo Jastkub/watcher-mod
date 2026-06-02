@@ -1,0 +1,13 @@
+{
+  "entity.watchermod.watcher": "Watcher",
+  "item.watchermod.watcher_spawn_egg": "Watcher Spawn Egg",
+  "itemGroup.watchermod.watcher_tab": "Watcher Mod",
+  "subtitles.watchermod.chuckle": "Sinister chuckle",
+  "subtitles.watchermod.breath": "Watcher breathing",
+  "subtitles.watchermod.heartbeat": "Watcher heartbeat",
+  "subtitles.watchermod.static_noise": "Static",
+  "subtitles.watchermod.glitch": "Glitch",
+  "subtitles.watchermod.jumpscare_scream": "Scream",
+  "subtitles.watchermod.hunt_music": "Hunt begins",
+  "subtitles.watchermod.charge_rush": "Watcher charges"
+}

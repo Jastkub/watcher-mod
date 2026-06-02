@@ -1,0 +1,13 @@
+{
+  "entity.watchermod.watcher": "Watcher",
+  "item.watchermod.watcher_spawn_egg": "Jajo przywolania Watchera",
+  "itemGroup.watchermod.watcher_tab": "Watcher Mod",
+  "subtitles.watchermod.chuckle": "Przerażający chichot",
+  "subtitles.watchermod.breath": "Oddech Watchera",
+  "subtitles.watchermod.heartbeat": "Bicie serca",
+  "subtitles.watchermod.static_noise": "Szum",
+  "subtitles.watchermod.glitch": "Zniekształcenie",
+  "subtitles.watchermod.jumpscare_scream": "Krzyk",
+  "subtitles.watchermod.hunt_music": "Polowanie",
+  "subtitles.watchermod.charge_rush": "Szarża Watchera"
+}
