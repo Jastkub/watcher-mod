@@ -37,7 +37,7 @@ public final class ClientHorrorState {
             anomalyFlashTicks--;
         }
         if (!huntActive && huntTicks <= 0) {
-            worldMute = Math.max(0.0F, worldMute - 0.02F);
+            worldMute = Math.max(0.0F, worldMute - 0.05F);
         }
     }
 }

@@ -95,11 +95,11 @@ public class WatcherClientEvents {
         screenShake *= 0.88F;
 
         float proximity = nearest == null ? 0.0F : 1.0F - (float) (nearestDistance / 48.0D);
-        float fearFactor = Mth.clamp(ClientHorrorState.fear / 100.0F, 0.0F, 1.0F);
+        float fearFactor = 0.0F;  // Fear system disabled
         float pulse = (Mth.sin((minecraft.player.tickCount + event.getPartialTick()) * 0.38F) + 1.0F) * 0.5F;
-        int flashAlpha = (int) Mth.clamp(proximity * 10.0F + pulse * proximity * 16.0F + chargePulse * 26.0F + fearFactor * 8.0F, 0.0F, 42.0F);
-        int vignetteAlpha = (int) Mth.clamp(proximity * 58.0F + chargePulse * 32.0F + fearFactor * 18.0F, 0.0F, 95.0F);
-        vignetteAlpha = (int) Math.min(140, vignetteAlpha + (ClientHorrorState.worldMute * 40.0F) + overlayFade * 20.0F);
+        int flashAlpha = (int) Mth.clamp(proximity * 4.0F + pulse * proximity * 6.0F + chargePulse * 12.0F, 0.0F, 20.0F);
+        int vignetteAlpha = (int) Mth.clamp(proximity * 35.0F + chargePulse * 18.0F, 0.0F, 70.0F);
+        vignetteAlpha = (int) Math.min(100, vignetteAlpha + (ClientHorrorState.worldMute * 30.0F) + overlayFade * 15.0F);
 
         GuiGraphics graphics = event.getGuiGraphics();
         int width = minecraft.getWindow().getGuiScaledWidth();
@@ -116,9 +116,11 @@ public class WatcherClientEvents {
         graphics.fill(0, height - 14, width, height, vignetteAlpha << 24);
         graphics.fill(0, 0, 14, height, vignetteAlpha << 24);
         graphics.fill(width - 14, 0, width, height, vignetteAlpha << 24);
-        int barH = (int) (16 + cinematicBars * 30);
-        graphics.fill(0, 0, width, barH, 0xCC000000);
-        graphics.fill(0, height - barH, width, height, 0xCC000000);
+        if (ClientHorrorState.huntActive) {
+            int barH = (int) (8 + cinematicBars * 16);
+            graphics.fill(0, 0, width, barH, 0xCC000000);
+            graphics.fill(0, height - barH, width, height, 0xCC000000);
+        }
 
         if (ClientHorrorState.anomalyFlashTicks > 0) {
             int anomalyAlpha = ClientHorrorState.anomalyFlashTicks * 6;
@@ -126,8 +128,6 @@ public class WatcherClientEvents {
         }
 
         renderHuntTimer(graphics, width, height);
-        renderFearMeter(graphics, width, height, fearFactor);
-        renderAngerMeter(graphics, width, height);
 
         if (jumpscareTicks > 0) {
             renderJumpscare(graphics, width, height, jumpscareTicks, nearest != null && nearest.isChargingVisual());
@@ -142,7 +142,7 @@ public class WatcherClientEvents {
             return;
         }
         int seconds = Math.max(0, ClientHorrorState.huntTicks / 20);
-        String text = "POLOWANIE: " + seconds + "s";
+        String text = "HUNT: " + seconds + "s";
         int color = seconds <= 10 ? 0xFFFF3333 : 0xFFFFCCCC;
         int textWidth = Minecraft.getInstance().font.width(text);
         graphics.drawString(Minecraft.getInstance().font, text, width / 2 - textWidth / 2, height / 2 - 40, color, true);
@@ -154,33 +154,18 @@ public class WatcherClientEvents {
         graphics.fill(cx - barWidth / 2, y, cx - barWidth / 2 + filled, y + 6, 0xAA880000);
     }
 
-    private static void renderFearMeter(GuiGraphics graphics, int width, int height, float fearFactor) {
-        if (fearFactor < 0.05F) {
-            return;
-        }
-        int barW = (int) (60 * fearFactor);
-        graphics.fill(width - 70, 8, width - 70 + barW, 14, 0x66FF0000);
-    }
-
-    private static void renderAngerMeter(GuiGraphics graphics, int width, int height) {
-        if (ClientHorrorState.anger <= 0) {
-            return;
-        }
-        int barW = (int) (60 * Mth.clamp(ClientHorrorState.anger / 100.0F, 0.0F, 1.0F));
-        graphics.fill(width - 70, 16, width - 70 + barW, 21, 0x66FF6600);
-    }
 
     private static void renderJumpscare(GuiGraphics graphics, int width, int height, int ticksLeft, boolean chargeHit) {
-        int intensity = chargeHit ? 22 : 0;
-        int alpha = Mth.clamp(52 + ticksLeft * 11 + intensity, 0, 160);
-        int eyeAlpha = Mth.clamp(95 + ticksLeft * 15 + intensity, 0, 245);
+        int intensity = chargeHit ? 12 : 0;
+        int alpha = Mth.clamp(30 + ticksLeft * 5 + intensity, 0, 100);
+        int eyeAlpha = Mth.clamp(60 + ticksLeft * 8 + intensity, 0, 180);
         int centerX = width / 2;
         int centerY = height / 2;
-        int eyeWidth = chargeHit ? 68 : 56;
+        int eyeWidth = chargeHit ? 48 : 40;
 
         graphics.fill(0, 0, width, height, alpha << 24);
-        graphics.fill(centerX - eyeWidth, centerY - 24, centerX - 16, centerY - 4, eyeAlpha << 24 | 0xff0018);
-        graphics.fill(centerX + 16, centerY - 24, centerX + eyeWidth, centerY - 4, eyeAlpha << 24 | 0xff0018);
-        graphics.fill(centerX - 9, centerY + 8, centerX + 9, centerY + 52, (eyeAlpha / 2) << 24 | 0x090909);
+        graphics.fill(centerX - eyeWidth, centerY - 18, centerX - 12, centerY - 2, eyeAlpha << 24 | 0xff0018);
+        graphics.fill(centerX + 12, centerY - 18, centerX + eyeWidth, centerY - 2, eyeAlpha << 24 | 0xff0018);
+        graphics.fill(centerX - 6, centerY + 6, centerX + 6, centerY + 40, (eyeAlpha / 2) << 24 | 0x090909);
     }
 }

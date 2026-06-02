@@ -4,15 +4,15 @@ import net.minecraft.util.RandomSource;
 
 public final class WatcherMessages {
     private static final String[] HUNT = {
-            "Polowanie sie zaczyna.",
-            "Masz 30 sekund.",
-            "On nie odpusci.",
-            "Biegnij albo patrz.",
-            "Czas ucieka.",
-            "Slyszysz jego kroki?",
-            "Nie zatrzymuj sie.",
-            "Jest wszedzie.",
-            "To juz sie zaczelo."
+            "The hunt has begun.",
+            "You have 30 seconds.",
+            "It won't let go.",
+            "Run or watch.",
+            "Time is running out.",
+            "Can you hear its steps?",
+            "Don't stop moving.",
+            "It's everywhere.",
+            "This has started."
     };
 
     private WatcherMessages() {

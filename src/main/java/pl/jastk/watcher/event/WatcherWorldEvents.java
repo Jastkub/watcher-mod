@@ -108,8 +108,6 @@ public class WatcherWorldEvents {
             return;
         }
 
-        FearSystem.tickDecay(player);
-        WatcherAngerSystem.tick(player);
         HuntTimerSystem.tick(player, level);
         tickNightmare(player, level);
         tickMinorHaunts(player, level);
@@ -147,6 +145,7 @@ public class WatcherWorldEvents {
         watcher.moveTo(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D, level.random.nextFloat() * 360.0F, 0.0F);
         watcher.finalizeSpawn(level, level.getCurrentDifficultyAt(spawnPos), MobSpawnType.NATURAL, null, null);
         level.addFreshEntity(watcher);
+        WatcherQueries.onWatcherSpawned(level, watcher);
         return true;
     }
 
@@ -254,11 +253,17 @@ public class WatcherWorldEvents {
             return;
         }
 
-        int delay = FearSystem.scaledCooldown(90 + level.random.nextInt(140), player);
+        int delay = 140 + level.random.nextInt(180);  // Minimum 7 seconds between haunts
         MINOR_HAUNT_DELAY_UNTIL.put(player.getUUID(), level.getGameTime() + delay);
 
         if (HuntTimerSystem.isActive(player)) {
             WorldHauntEffects.triggerRandomHaunt(level, player, true);
+            return;
+        }
+
+        // 10% chance for time dilation outside of hunt
+        if (level.random.nextInt(10) == 0) {
+            HuntTimerSystem.startTimeDilation(player, 80 + level.random.nextInt(80));  // 4-8 seconds
             return;
         }
 
@@ -343,27 +348,44 @@ public class WatcherWorldEvents {
         }
 
         long nextNightmare = NIGHTMARE_DELAY_UNTIL.getOrDefault(player.getUUID(), 0L);
-        if (level.getGameTime() < nextNightmare || level.random.nextInt(3) != 0) {
+        if (level.getGameTime() < nextNightmare) {
             return;
         }
 
-        NIGHTMARE_DELAY_UNTIL.put(player.getUUID(), level.getGameTime() + 6000L);
-        player.stopSleepInBed(false, true);
-        player.displayClientMessage(Component.literal("Sny o czymś stojącym przy łóżku"), true);
-        player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 80, 0, true, false, true));
-        player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 80, 0, true, false, true));
-        SoundUtil.playHorror(level, player.blockPosition(), ModSounds.JUMPSCARE_SCREAM, SoundEvents.SCULK_SHRIEKER_SHRIEK, 0.8F, 0.55F);
+        // 50% chance to wake up and start hunt
+        if (level.random.nextInt(2) == 0) {
+            NIGHTMARE_DELAY_UNTIL.put(player.getUUID(), level.getGameTime() + 6000L);
+            player.stopSleepInBed(false, true);
+            player.displayClientMessage(Component.literal("You wake up in terror..."), true);
+            player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0, true, false, true));
+            player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 60, 0, true, false, true));
+            SoundUtil.playHorror(level, player.blockPosition(), ModSounds.JUMPSCARE_SCREAM, SoundEvents.SCULK_SHRIEKER_SHRIEK, 0.9F, 0.55F);
 
-        if (!WatcherQueries.hasRealWatcher(level)) {
-            trySpawnWatcherNear(level, player);
+            // Start hunt immediately
+            WatcherEntity watcher = WatcherQueries.getRealWatcher(level);
+            if (watcher == null && !WatcherQueries.hasRealWatcher(level)) {
+                WatcherWorldEvents.trySpawnWatcherNear(level, player);
+                watcher = WatcherQueries.getRealWatcher(level);
+            }
+
+            if (watcher != null) {
+                HuntTimerSystem.startHunt(player, level, watcher);
+            }
+
+            if (level.random.nextBoolean()) {
+                placeHauntStructureNear(level, player);
+            }
+        } else {
+            // Bad dream but doesn't start hunt
+            NIGHTMARE_DELAY_UNTIL.put(player.getUUID(), level.getGameTime() + 3000L);
+            player.displayClientMessage(Component.literal("A bad dream..."), true);
+            player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 30, 0, true, false, true));
         }
-        placeHauntStructureNear(level, player);
-        FearSystem.add(player, 12.0F);
     }
 
     private static void placeHauntStructureNear(ServerLevel level, ServerPlayer player) {
         if (WatcherStructureSystem.generateRandomStructure(level, player)) {
-            player.displayClientMessage(Component.literal("Cos powstalo niedaleko."), true);
+            player.displayClientMessage(Component.literal("Something appeared nearby."), true);
         }
     }
 }

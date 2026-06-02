@@ -243,6 +243,8 @@ public class WatcherEntity extends Monster {
             this.tryBlinkBehind(target, distance);
             this.tryProximityJumpscare(target, distance);
             this.tickNoSightBlink(target, distance);
+            this.tryStrikeAttack(target, distance);
+            this.tryPhantomScream(target, distance);
         }
     }
 
@@ -264,7 +266,7 @@ public class WatcherEntity extends Monster {
                 this.chargeActiveTicks = 18;
                 this.entityData.set(DATA_CHARGING, true);
                 SoundUtil.playHorror((ServerLevel) this.level(), this.blockPosition(), ModSounds.CHARGE_RUSH, SoundEvents.RAVAGER_ROAR, 0.8F, 0.35F);
-                target.displayClientMessage(Component.literal("Biegnij!"), true);
+                target.displayClientMessage(Component.literal("RUN!"), true);
             }
             return;
         }
@@ -277,14 +279,14 @@ public class WatcherEntity extends Monster {
             if (this.chargeCooldown > 0 || distance < 4.0D || distance > 28.0D || !this.hasLineOfSight(target)) {
                 return;
             }
-            int chance = (int) (150 / (target instanceof ServerPlayer sp ? FearSystem.aggressionMultiplier(sp) : 1.0F));
-            if (this.random.nextInt(Math.max(60, chance)) != 0) {
+            int chance = 220;  // Reduced from 150 - less frequent charges
+            if (this.random.nextInt(chance) != 0) {
                 return;
             }
             this.chargeWindupTicks = 32;
-            this.chargeCooldown = FearSystem.scaledCooldown(380, target instanceof ServerPlayer sp ? sp : null);
+            this.chargeCooldown = 480;  // Increased from 380
             this.getNavigation().stop();
-            target.displayClientMessage(Component.literal("Cos sie rusza..."), true);
+            target.displayClientMessage(Component.literal("Something stirs..."), true);
             return;
         }
 
@@ -334,6 +336,42 @@ public class WatcherEntity extends Monster {
         SoundUtil.playHorror((ServerLevel) this.level(), target.blockPosition(), ModSounds.JUMPSCARE_SCREAM, SoundEvents.WARDEN_ATTACK_IMPACT, 1.3F, 0.6F);
         this.triggerJumpscare(26);
         target.displayClientMessage(Component.literal(WatcherMessages.randomHerobrineFlavor(this.random)), true);
+    }
+
+    private void tryStrikeAttack(Player target, double distance) {
+        if (distance > 4.0D || distance < 0.5D || this.random.nextInt(280) != 0) {
+            return;
+        }
+        if (!(target instanceof ServerPlayer serverPlayer) || !(this.level() instanceof ServerLevel serverLevel)) {
+            return;
+        }
+
+        // Swift strike with knockback
+        target.displayClientMessage(Component.literal("Strike!"), true);
+        this.doHurtTarget(target);
+        Vec3 knockback = this.position().subtract(target.position()).normalize().scale(1.2D).add(0.0D, 0.6D, 0.0D);
+        target.setDeltaMovement(knockback);
+        target.hurtMarked = true;
+        target.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 15, 0, true, false, true));
+        this.triggerJumpscare(8);
+        SoundUtil.playHorror(serverLevel, target.blockPosition(), ModSounds.JUMPSCARE_SCREAM, SoundEvents.WARDEN_ATTACK_IMPACT, 0.9F, 0.7F);
+        this.pauseTicks = 20;
+    }
+
+    private void tryPhantomScream(Player target, double distance) {
+        if (distance > 35.0D || !this.hasLineOfSight(target) || this.random.nextInt(320) != 0) {
+            return;
+        }
+        if (!(this.level() instanceof ServerLevel serverLevel)) {
+            return;
+        }
+
+        // Terrifying phantom screech from distance
+        target.displayClientMessage(Component.literal("SCREEEECH..."), true);
+        SoundUtil.playHorror(serverLevel, target.blockPosition(), ModSounds.JUMPSCARE_SCREAM, SoundEvents.SCULK_SHRIEKER_SHRIEK, 1.1F, 0.4F);
+        target.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 40, 0, true, false, true));
+        this.triggerJumpscare(6);
+        this.setAnimationState(WatcherAnimationState.HEAD_TILT);
     }
 
     public void forceChargeAttack(ServerPlayer target) {
@@ -431,13 +469,13 @@ public class WatcherEntity extends Monster {
         if (this.jumpscareTriggerCooldown > 0) {
             this.jumpscareTriggerCooldown--;
         }
-        if (this.jumpscareTriggerCooldown > 0 || distance > 4.5D || !this.hasLineOfSight(target) || this.random.nextInt(50) != 0) {
+        if (this.jumpscareTriggerCooldown > 0 || distance > 4.5D || !this.hasLineOfSight(target) || this.random.nextInt(120) != 0) {
             return;
         }
-        this.triggerJumpscare(20);
-        this.jumpscareTriggerCooldown = 180 + this.random.nextInt(160);
-        SoundUtil.playHorror((ServerLevel) this.level(), target.blockPosition(), ModSounds.JUMPSCARE_SCREAM, SoundEvents.WARDEN_AGITATED, 1.0F, 0.5F);
-        target.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 30, 0, true, false, true));
+        this.triggerJumpscare(12);
+        this.jumpscareTriggerCooldown = 280 + this.random.nextInt(280);
+        SoundUtil.playHorror((ServerLevel) this.level(), target.blockPosition(), ModSounds.JUMPSCARE_SCREAM, SoundEvents.WARDEN_AGITATED, 0.8F, 0.5F);
+        target.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 20, 0, true, false, true));
         this.setAnimationState(WatcherAnimationState.HEAD_TILT);
     }
 
@@ -554,9 +592,11 @@ public class WatcherEntity extends Monster {
 
     @Override
     public void remove(RemovalReason reason) {
-        if (!this.level().isClientSide && !this.isIllusion() && this.level() instanceof ServerLevel serverLevel
-                && (reason == RemovalReason.KILLED || reason == RemovalReason.DISCARDED)) {
-            WatcherWorldEvents.delayNextSpawnRandom(serverLevel);
+        if (!this.level().isClientSide && !this.isIllusion() && this.level() instanceof ServerLevel serverLevel) {
+            WatcherQueries.onWatcherRemoved(serverLevel);
+            if (reason == RemovalReason.KILLED || reason == RemovalReason.DISCARDED) {
+                WatcherWorldEvents.delayNextSpawnRandom(serverLevel);
+            }
         }
         super.remove(reason);
     }
@@ -618,12 +658,12 @@ public class WatcherEntity extends Monster {
         this.watchedTicks++;
         this.setAnimationState(WatcherAnimationState.HEAD_TILT);
         if (this.watchedTicks == 25) {
-            target.displayClientMessage(Component.literal("On tez cie widzi"), true);
+            target.displayClientMessage(Component.literal("It sees you too"), true);
             SoundUtil.playHorror((ServerLevel) this.level(), target.blockPosition(), ModSounds.HEARTBEAT, SoundEvents.WARDEN_HEARTBEAT, 1.6F, 0.45F);
         }
 
         if (this.watchedTicks >= 60 && this.level() instanceof ServerLevel serverLevel) {
-            target.displayClientMessage(Component.literal("Nie patrz"), true);
+            target.displayClientMessage(Component.literal("Don't look"), true);
             this.triggerJumpscare(22);
             WatcherWorldEvents.delayNextSpawnRandom(serverLevel);
             this.discard();
@@ -651,7 +691,7 @@ public class WatcherEntity extends Monster {
         Vec3 launch = away.normalize().scale(0.9D).add(0.0D, 1.2D, 0.0D);
         target.setDeltaMovement(launch);
         target.hurtMarked = true;
-        target.displayClientMessage(Component.literal("Przeszedl przez ciebie"), true);
+        target.displayClientMessage(Component.literal("It passed through you"), true);
         target.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 45, 0, true, false, true));
         this.triggerJumpscare(24);
         WatcherWorldEvents.delayNextSpawnRandom(serverLevel);
@@ -680,7 +720,7 @@ public class WatcherEntity extends Monster {
         this.getNavigation().stop();
         this.setAnimationState(WatcherAnimationState.TELEPORT);
         this.playTeleportEffects(newPos);
-        target.displayClientMessage(Component.literal("Zniknal... jest gdzie indziej."), true);
+        target.displayClientMessage(Component.literal("It vanished... elsewhere."), true);
         this.relocateCooldown = 480 + this.random.nextInt(520);
         this.pauseTicks = 50 + this.random.nextInt(45);
     }

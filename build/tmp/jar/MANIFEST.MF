@@ -1,0 +1,8 @@
+Manifest-Version: 1.0
+Implementation-Title: watcher-mod
+Implementation-Version: 0.1.0
+Specification-Vendor: jastk
+Specification-Title: watchermod
+Specification-Version: 1
+Implementation-Vendor: jastk
+
